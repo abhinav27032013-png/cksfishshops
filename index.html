@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>CKS Fresh Fish Shop</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+  font-family:Arial;
+  margin:0;
+  background:#e6f7ff;
+  text-align:center;
+}
+
+/* HEADER */
+header{
+  background:#0099cc;
+  color:white;
+  padding:15px;
+}
+
+button{
+  background:#0099cc;
+  color:white;
+  border:none;
+  padding:6px 10px;
+  margin:3px;
+  border-radius:5px;
+  cursor:pointer;
+}
+
+/* PRODUCTS */
+.products{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:15px;
+  padding:20px;
+}
+
+.card{
+  background:white;
+  width:200px;
+  padding:10px;
+  border-radius:10px;
+  box-shadow:0 0 6px gray;
+}
+
+.card img{
+  width:100%;
+  height:130px;
+  object-fit:cover;
+  border-radius:8px;
+}
+
+/* CART */
+.cart{
+  background:white;
+  width:330px;
+  margin:auto;
+  padding:10px;
+  border-radius:10px;
+  box-shadow:0 0 6px gray;
+}
+
+/* ADMIN */
+.admin{
+  display:none;
+  background:#fff3cd;
+  padding:15px;
+  margin:15px;
+  border-radius:10px;
+}
+
+input{
+  padding:5px;
+  margin:3px;
+}
+
+.youtube{
+  background:red;
+  color:white;
+  padding:6px;
+  text-decoration:none;
+  border-radius:5px;
+}
+
+.loginBox{
+  display:none;
+  background:white;
+  padding:15px;
+  border-radius:10px;
+  width:250px;
+  margin:auto;
+  box-shadow:0 0 6px gray;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🐟 Challenge King Star CKS</h2>
+<a class="youtube" href="https://youtube.com/@ChallengeKingStarCKS" target="_blank">
+Subscribe Channel
+</a>
+<br><br>
+<button onclick="showLogin()">🔐 Admin Login</button>
+</header>
+
+
+<!-- LOGIN -->
+<div class="loginBox" id="loginBox">
+<h3>Admin Login</h3>
+<input id="user" placeholder="username"><br>
+<input id="pass" type="password" placeholder="password"><br>
+<button onclick="login()">Login</button>
+</div>
+
+
+<!-- ADMIN PANEL -->
+<div class="admin" id="adminPanel">
+<h3>⚙ Admin Panel</h3>
+
+<input id="newName" placeholder="Fish name">
+<input id="newPrice" placeholder="Price">
+<input type="file" id="newImg">
+<button onclick="addProduct()">Add Product</button>
+
+<hr>
+<p>Click product to edit price or delete</p>
+</div>
+
+
+<!-- PRODUCTS -->
+<div class="products" id="productList"></div>
+
+
+<!-- CART -->
+<div class="cart">
+<h3>🛒 Cart</h3>
+<ul id="items"></ul>
+Total ₹ <span id="total">0</span><br>
+
+<button onclick="downloadBill()">Bill PDF</button>
+<button onclick="whatsapp()">WhatsApp Order</button>
+</div>
+
+
+<script>
+/* ===== STORAGE ===== */
+let products = JSON.parse(localStorage.getItem("products")) || [
+ {name:"Seer Fish", price:500, img:"https://images.unsplash.com/photo-1604908177522-4329c0f3e08b"},
+ {name:"Prawns", price:450, img:"https://images.unsplash.com/photo-1504674900247-0877df9cc836"},
+ {name:"Crab", price:600, img:"https://images.unsplash.com/photo-1612872087720-bb876e2e67d1"}
+];
+
+let cart = {};
+let total = 0;
+
+
+/* ===== RENDER PRODUCTS ===== */
+function render(){
+let list=document.getElementById("productList");
+list.innerHTML="";
+
+products.forEach((p,i)=>{
+let d=document.createElement("div");
+d.className="card";
+
+d.innerHTML=`
+<img src="${p.img}">
+<h4>${p.name}</h4>
+₹${p.price}<br>
+<button onclick="add('${p.name}',${p.price})">+</button>
+<button onclick="removeItem('${p.name}')">-</button>
+<button onclick="edit(${i})">✏</button>
+<button onclick="del(${i})">❌</button>
+`;
+
+list.appendChild(d);
+});
+}
+
+render();
+
+
+/* ===== CART ===== */
+function add(n,p){
+if(!cart[n]) cart[n]={qty:0,price:p};
+cart[n].qty++;
+update();
+}
+
+function removeItem(n){
+if(cart[n]){
+cart[n].qty--;
+if(cart[n].qty<=0) delete cart[n];
+update();
+}
+}
+
+function update(){
+let ul=document.getElementById("items");
+ul.innerHTML="";
+total=0;
+
+for(let k in cart){
+let s=cart[k].qty*cart[k].price;
+total+=s;
+ul.innerHTML+=`<li>${k} x ${cart[k].qty}</li>`;
+}
+
+document.getElementById("total").innerText=total;
+}
+
+
+/* ===== ADMIN LOGIN ===== */
+function showLogin(){
+document.getElementById("loginBox").style.display="block";
+}
+
+function login(){
+let u=document.getElementById("user").value;
+let p=document.getElementById("pass").value;
+
+if(u==="cks" && p==="1234"){
+document.getElementById("adminPanel").style.display="block";
+document.getElementById("loginBox").style.display="none";
+alert("Login success");
+}
+else alert("Wrong password");
+}
+
+
+/* ===== ADMIN ADD PRODUCT ===== */
+function addProduct(){
+let name=document.getElementById("newName").value;
+let price=document.getElementById("newPrice").value;
+let file=document.getElementById("newImg").files[0];
+
+if(!file) return alert("Select image");
+
+let reader=new FileReader();
+
+reader.onload=function(){
+products.push({name,price,img:reader.result});
+save();
+};
+
+reader.readAsDataURL(file);
+}
+
+
+/* ===== EDIT PRICE ===== */
+function edit(i){
+let newPrice=prompt("New price:",products[i].price);
+if(newPrice){
+products[i].price=newPrice;
+save();
+}
+}
+
+
+/* ===== DELETE ===== */
+function del(i){
+products.splice(i,1);
+save();
+}
+
+function save(){
+localStorage.setItem("products",JSON.stringify(products));
+render();
+}
+
+
+/* ===== PDF BILL ===== */
+function downloadBill(){
+const { jsPDF } = window.jspdf;
+let doc=new jsPDF();
+
+let y=20;
+doc.text("CKS Fish Shop Bill",20,y);
+y+=10;
+
+for(let k in cart){
+doc.text(k+" x "+cart[k].qty,20,y);
+y+=10;
+}
+
+doc.text("Total ₹"+total,20,y);
+doc.save("bill.pdf");
+}
+
+
+/* ===== WHATSAPP ===== */
+function whatsapp(){
+let msg="Order:%0A";
+for(let k in cart){
+msg+=k+" x "+cart[k].qty+"%0A";
+}
+msg+="Total ₹"+total;
+
+window.open("https://wa.me/918667541412?text="+msg);
+}
+</script>
+
+</body>
+</html>
